@@ -46,8 +46,8 @@ class User extends Authenticatable
         ];
     }
 
-    public function apiToken(): \Illuminate\Database\Eloquent\Relations\HasOne
+    public function apiTokens(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
-        return $this->hasOne(ApiToken::class);
+        return $this->hasMany(ApiToken::class);
     }
 }

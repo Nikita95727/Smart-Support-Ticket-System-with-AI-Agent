@@ -19,12 +19,16 @@ return new class extends Migration
             $table->string('sentiment')->nullable();
             $table->text('suggested_reply')->nullable();
             $table->string('urgency')->nullable();
+            $table->string('ai_status')->default('pending');
+            $table->timestamp('ai_processed_at')->nullable();
+            $table->text('ai_error')->nullable();
             $table->timestamps();
         });
 
         Schema::table('tickets', function (Blueprint $table) {
             $table->index('status');
             $table->index('category');
+            $table->index('ai_status');
             $table->index('created_at');
         });
     }

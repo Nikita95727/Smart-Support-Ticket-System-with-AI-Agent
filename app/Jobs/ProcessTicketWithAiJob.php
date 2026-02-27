@@ -48,6 +48,10 @@ class ProcessTicketWithAiJob implements ShouldQueue
             'error' => $e->getMessage(),
         ]);
 
-        app(TicketRepository::class)->updateAiAnalysis($this->ticket, AiTicketAnalysis::defaults());
+        app(TicketRepository::class)->markAiFailed(
+            $this->ticket,
+            AiTicketAnalysis::defaults(),
+            $e->getMessage(),
+        );
     }
 }

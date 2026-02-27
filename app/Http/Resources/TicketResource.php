@@ -20,6 +20,9 @@ class TicketResource extends JsonResource
             'sentiment' => $this->sentiment?->value,
             'suggested_reply' => $this->suggested_reply,
             'urgency' => $this->urgency?->value,
+            'ai_status' => $this->ai_status?->value,
+            'ai_processed_at' => $this->ai_processed_at?->toIso8601String(),
+            'ai_error' => $this->ai_error,
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

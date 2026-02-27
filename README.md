@@ -58,13 +58,15 @@ php artisan migrate
 
 All endpoints require Bearer token: `Authorization: Bearer <token>`
 
-Create token: `php artisan api:token 1 --name=postman` (user ID or email)
+Create token: `php artisan api:token 1 --name=postman` (user ID or email). Optional: `--expires=+30 days`. Revoke: `php artisan api:token:revoke {id}`. Multiple tokens per user supported.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | POST | /api/tickets | Create ticket. Body: `{ "title": "...", "description": "..." }` |
 | GET | /api/tickets | List all tickets |
 | GET | /api/tickets/{id} | Get ticket with AI analysis |
+
+Response includes `ai_status` (`pending` | `done` | `failed`), `ai_processed_at`, `ai_error` (when failed).
 
 ## Prompt Strategy
 

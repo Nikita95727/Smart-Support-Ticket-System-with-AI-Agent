@@ -45,12 +45,16 @@ class TicketApiTest extends TestCase
                     'sentiment',
                     'suggested_reply',
                     'urgency',
+                    'ai_status',
+                    'ai_processed_at',
+                    'ai_error',
                     'created_at',
                     'updated_at',
                 ],
             ])
             ->assertJsonPath('data.title', 'Login issue')
-            ->assertJsonPath('data.status', 'open');
+            ->assertJsonPath('data.status', 'open')
+            ->assertJsonPath('data.ai_status', 'pending');
 
         $this->assertDatabaseHas('tickets', [
             'title' => 'Login issue',
@@ -78,6 +82,7 @@ class TicketApiTest extends TestCase
             'sentiment' => 'Neutral',
             'suggested_reply' => 'We will look into this.',
             'urgency' => 'Medium',
+            'ai_status' => 'done',
         ]);
 
         $response = $this->withToken($this->token)->getJson('/api/tickets/' . $ticket->id);
@@ -109,11 +114,13 @@ class TicketApiTest extends TestCase
             'title' => 'First',
             'description' => 'Desc 1',
             'status' => 'open',
+            'ai_status' => 'pending',
         ]);
         Ticket::query()->create([
             'title' => 'Second',
             'description' => 'Desc 2',
             'status' => 'open',
+            'ai_status' => 'pending',
         ]);
 
         $response = $this->withToken($this->token)->getJson('/api/tickets');

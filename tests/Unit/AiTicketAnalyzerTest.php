@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use App\DTOs\AiTicketAnalysis;
 use App\Enums\TicketCategory;
 use App\Enums\TicketSentiment;
 use App\Enums\TicketUrgency;
+use App\Exceptions\Ai\AiMalformedResponseException;
 use App\Services\Ai\AiTicketAnalyzer;
 use App\Services\Ai\AiManager;
 use PHPUnit\Framework\TestCase;
@@ -54,20 +54,20 @@ class AiTicketAnalyzerTest extends TestCase
         $this->assertSame(TicketSentiment::Neutral, $result->sentiment);
     }
 
-    public function test_analyze_falls_back_to_defaults_on_invalid_json(): void
+    public function test_analyze_throws_on_invalid_json(): void
     {
         $manager = $this->createMock(AiManager::class);
         $manager->method('complete')->willReturn('not a json string');
 
         $analyzer = new AiTicketAnalyzer($manager);
-        $result = $analyzer->analyze('Some ticket');
 
-        $this->assertSame(TicketCategory::General, $result->category);
-        $this->assertSame(TicketSentiment::Neutral, $result->sentiment);
-        $this->assertSame(TicketUrgency::Medium, $result->urgency);
+        $this->expectException(AiMalformedResponseException::class);
+        $this->expectExceptionMessage('invalid JSON');
+
+        $analyzer->analyze('Some ticket');
     }
 
-    public function test_analyze_falls_back_on_invalid_enum_values(): void
+    public function test_analyze_throws_on_invalid_enum_values(): void
     {
         $json = json_encode([
             'category' => 'InvalidCategory',
@@ -80,10 +80,10 @@ class AiTicketAnalyzerTest extends TestCase
         $manager->method('complete')->willReturn($json);
 
         $analyzer = new AiTicketAnalyzer($manager);
-        $result = $analyzer->analyze('Test');
 
-        $this->assertSame(TicketCategory::General, $result->category);
-        $this->assertSame(TicketSentiment::Neutral, $result->sentiment);
-        $this->assertSame(TicketUrgency::Medium, $result->urgency);
+        $this->expectException(AiMalformedResponseException::class);
+        $this->expectExceptionMessage('invalid category');
+
+        $analyzer->analyze('Test');
     }
 }

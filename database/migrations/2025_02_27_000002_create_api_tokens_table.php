@@ -12,10 +12,17 @@ return new class extends Migration
     {
         Schema::create('api_tokens', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->string('token_hash', 64)->unique();
             $table->string('name')->nullable();
             $table->timestamp('last_used_at')->nullable();
+            $table->timestamp('expires_at')->nullable();
+            $table->timestamp('revoked_at')->nullable();
             $table->timestamps();
+        });
+
+        Schema::table('api_tokens', function (Blueprint $table) {
+            $table->index(['user_id', 'revoked_at']);
         });
     }
 

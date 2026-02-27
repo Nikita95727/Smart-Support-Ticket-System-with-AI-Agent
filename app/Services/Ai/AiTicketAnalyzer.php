@@ -8,6 +8,7 @@ use App\DTOs\AiTicketAnalysis;
 use App\Enums\TicketCategory;
 use App\Enums\TicketSentiment;
 use App\Enums\TicketUrgency;
+use App\Exceptions\Ai\AiMalformedResponseException;
 
 class AiTicketAnalyzer
 {
@@ -47,17 +48,21 @@ PROMPT;
         $decoded = json_decode($cleaned, true);
 
         if (json_last_error() !== JSON_ERROR_NONE || !is_array($decoded)) {
-            return $this->defaultSchema();
+            throw AiMalformedResponseException::invalidJson(
+                $raw,
+                json_last_error_msg() ?: null,
+            );
         }
 
-        if (!$this->validateSchema($decoded)) {
-            return $this->defaultSchema();
+        $validationError = $this->validateSchema($decoded);
+        if ($validationError !== null) {
+            throw AiMalformedResponseException::invalidSchema($raw, $validationError);
         }
 
         return $decoded;
     }
 
-    private function validateSchema(array $data): bool
+    private function validateSchema(array $data): ?string
     {
         $category = $data['category'] ?? null;
         $sentiment = $data['sentiment'] ?? null;
@@ -68,10 +73,20 @@ PROMPT;
         $validSentiments = array_map(fn ($c) => $c->value, TicketSentiment::cases());
         $validUrgencies = array_map(fn ($c) => $c->value, TicketUrgency::cases());
 
-        return in_array($category, $validCategories, true)
-            && in_array($sentiment, $validSentiments, true)
-            && in_array($urgency, $validUrgencies, true)
-            && is_string($reply);
+        if (!in_array($category, $validCategories, true)) {
+            return 'invalid category: ' . (is_scalar($category) ? (string) $category : 'missing');
+        }
+        if (!in_array($sentiment, $validSentiments, true)) {
+            return 'invalid sentiment: ' . (is_scalar($sentiment) ? (string) $sentiment : 'missing');
+        }
+        if (!in_array($urgency, $validUrgencies, true)) {
+            return 'invalid urgency: ' . (is_scalar($urgency) ? (string) $urgency : 'missing');
+        }
+        if (!is_string($reply)) {
+            return 'reply must be string';
+        }
+
+        return null;
     }
 
     private function defaultSchema(): array

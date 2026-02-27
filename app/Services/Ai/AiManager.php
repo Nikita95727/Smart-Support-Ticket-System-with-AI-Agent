@@ -29,6 +29,7 @@ class AiManager
     public function complete(string $systemPrompt, string $userContent, array $context = []): string
     {
         $lastException = null;
+        $logDebug = config('ai.log_debug', false);
 
         foreach ($this->chain as $providerName) {
             $adapter = $this->adapters[$providerName] ?? null;
@@ -39,24 +40,36 @@ class AiManager
                 continue;
             }
 
-            $logContext = array_merge($context, [
-                'provider' => $providerName,
-                'request' => [
-                    'system_prompt_length' => strlen($systemPrompt),
-                    'user_content' => $this->truncate($userContent, self::REQUEST_LOG_MAX_LENGTH),
-                ],
-            ]);
+            $requestMeta = [
+                'system_prompt_length' => strlen($systemPrompt),
+                'user_content_length' => strlen($userContent),
+            ];
+            if ($logDebug) {
+                $requestMeta['user_content'] = $this->truncate($userContent, self::REQUEST_LOG_MAX_LENGTH);
+            }
 
-            Log::info('AI request', $logContext);
+            Log::info('AI request', array_merge($context, [
+                'provider' => $providerName,
+                'request' => $requestMeta,
+            ]));
+
+            $start = microtime(true);
 
             try {
                 $response = $adapter->complete($systemPrompt, $userContent);
 
-                Log::info('AI response', array_merge($context, [
+                $latencyMs = (int) ((microtime(true) - $start) * 1000);
+                $responseMeta = [
                     'provider' => $providerName,
                     'response_length' => strlen($response),
-                    'response' => $this->truncate($response, self::REQUEST_LOG_MAX_LENGTH),
-                ]));
+                    'latency_ms' => $latencyMs,
+                    'status' => 'success',
+                ];
+                if ($logDebug) {
+                    $responseMeta['response'] = $this->truncate($response, self::REQUEST_LOG_MAX_LENGTH);
+                }
+
+                Log::info('AI response', array_merge($context, $responseMeta));
 
                 return $response;
             } catch (AiRateLimitException $e) {

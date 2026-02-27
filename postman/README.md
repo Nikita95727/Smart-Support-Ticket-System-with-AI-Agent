@@ -1,27 +1,28 @@
 # Postman Setup
 
-## 1. Создать токен
+## 1. Create token
 
-Сначала `php artisan db:seed` (если ещё не запускал). Затем:
+Run `php artisan db:seed` first (if not done yet). Then:
 
 ```bash
 php artisan api:token 1 --name=postman
+# or with expiry: --expires=+30 days
 ```
 
-Скопируй выведенный токен (64 символа).
+Copy the output token (64 chars). Revoke: `php artisan api:token:revoke {id}`.
 
-## 2. Импорт в Postman
+## 2. Import into Postman
 
 1. **Collection**: File → Import → `TestTaskAIAgent.postman_collection.json`
 2. **Environment**: File → Import → `TestTaskAIAgent.postman_environment.json`
-3. Выбери Environment "Local" в правом верхнем углу
-4. Открой Environment (иконка глаза) → вставь токен в переменную `token`
-5. При Docker: baseUrl = `http://localhost:8081`
+3. Select Environment "Local" in the top-right corner
+4. Open Environment (eye icon) → paste token into `token` variable
+5. For Docker: baseUrl = `http://localhost:8081`
 
-## 3. Сценарии
+## 3. Scenarios
 
-| # | Запрос | Ожидание |
-|---|--------|----------|
+| # | Request | Expected |
+|---|---------|----------|
 | 1 | POST Create Ticket | 201 |
 | 2 | GET Ticket (with AI) | 200 |
 | 3 | POST Technical Ticket | 201 |
@@ -32,4 +33,4 @@ php artisan api:token 1 --name=postman
 | 8 | POST validation error (empty) | 422 |
 | 9 | POST missing title | 422 |
 
-**Важно:** для обработки AI запусти `php artisan queue:work` — иначе поля category, sentiment, suggested_reply, urgency будут null после создания.
+**Note:** run `php artisan queue:work` for AI processing — otherwise category, sentiment, suggested_reply, urgency stay null after creation.

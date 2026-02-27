@@ -7,6 +7,7 @@ use App\Adapters\Ai\MockAiAdapter;
 use App\Adapters\Ai\OpenAiAdapter;
 
 return [
+    'log_debug' => env('AI_LOG_DEBUG', false),
     'fallback_chain' => array_map('trim', explode(',', env('AI_FALLBACK_CHAIN', 'mock'))),
     'queue_tries' => (int) env('AI_QUEUE_TRIES', 3),
     'queue_backoff' => array_map('intval', explode(',', env('AI_QUEUE_BACKOFF', '60,120,300'))),

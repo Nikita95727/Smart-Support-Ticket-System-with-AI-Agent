@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\AiStatus;
 use App\Enums\TicketStatus;
 use App\Jobs\ProcessTicketWithAiJob;
 use App\Models\Ticket;
 use App\Repositories\TicketRepository;
+use Illuminate\Database\Eloquent\Collection;
 
 class TicketService
 {
@@ -22,6 +24,7 @@ class TicketService
             'title' => $title,
             'description' => $description,
             'status' => TicketStatus::Open,
+            'ai_status' => AiStatus::Pending,
         ]);
 
         ProcessTicketWithAiJob::dispatch($ticket);
@@ -30,9 +33,9 @@ class TicketService
     }
 
     /**
-     * @return \Illuminate\Database\Eloquent\Collection<int, Ticket>
+     * @return Collection<int, Ticket>
      */
-    public function getAll(): \Illuminate\Database\Eloquent\Collection
+    public function getAll(): Collection
     {
         return $this->repository->getAll();
     }

@@ -10,9 +10,9 @@ use Illuminate\Console\Command;
 
 class CreateApiTokenCommand extends Command
 {
-    protected $signature = 'api:token {user : User ID or email} {--name= : Token name}';
+    protected $signature = 'api:token {user : User ID or email} {--name= : Token name} {--expires= : Expiry (e.g. +30 days, 2025-12-31)}';
 
-    protected $description = 'Create a new API bearer token for a user (replaces existing)';
+    protected $description = 'Create a new API bearer token for a user';
 
     public function handle(): int
     {
@@ -27,7 +27,9 @@ class CreateApiTokenCommand extends Command
         }
 
         $name = $this->option('name');
-        $token = ApiToken::createTokenForUser($user, $name);
+        $expiresInput = $this->option('expires');
+        $expiresAt = $expiresInput !== null ? \Carbon\Carbon::parse($expiresInput) : null;
+        $token = ApiToken::createTokenForUser($user, $name, $expiresAt);
 
         $this->line('API token created for user: ' . $user->email);
         $this->newLine();

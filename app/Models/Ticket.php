@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\AiStatus;
 use App\Enums\TicketCategory;
 use App\Enums\TicketSentiment;
 use App\Enums\TicketStatus;
@@ -20,6 +21,9 @@ class Ticket extends Model
         'sentiment',
         'suggested_reply',
         'urgency',
+        'ai_status',
+        'ai_processed_at',
+        'ai_error',
     ];
 
     protected function casts(): array
@@ -29,6 +33,8 @@ class Ticket extends Model
             'category' => TicketCategory::class,
             'sentiment' => TicketSentiment::class,
             'urgency' => TicketUrgency::class,
+            'ai_status' => AiStatus::class,
+            'ai_processed_at' => 'datetime',
         ];
     }
 }
