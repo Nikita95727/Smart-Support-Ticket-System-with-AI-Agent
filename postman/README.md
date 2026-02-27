@@ -2,6 +2,8 @@
 
 ## 1. Создать токен
 
+Сначала `php artisan db:seed` (если ещё не запускал). Затем:
+
 ```bash
 php artisan api:token 1 --name=postman
 ```
@@ -14,6 +16,7 @@ php artisan api:token 1 --name=postman
 2. **Environment**: File → Import → `TestTaskAIAgent.postman_environment.json`
 3. Выбери Environment "Local" в правом верхнем углу
 4. Открой Environment (иконка глаза) → вставь токен в переменную `token`
+5. При Docker: baseUrl = `http://localhost:8081`
 
 ## 3. Сценарии
 

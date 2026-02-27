@@ -12,6 +12,7 @@ docker compose exec app composer install
 docker compose exec app cp .env.example .env
 docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate
+docker compose exec app php artisan db:seed
 ```
 
 App: http://localhost:8081 (ports 8081, 5433, 6380 if 8080/5432/6379 are in use)
@@ -23,6 +24,7 @@ composer install
 cp .env.example .env
 php artisan key:generate
 php artisan migrate
+php artisan db:seed
 php artisan serve
 ```
 
