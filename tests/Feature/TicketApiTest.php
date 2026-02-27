@@ -102,4 +102,26 @@ class TicketApiTest extends TestCase
 
         $response->assertStatus(401);
     }
+
+    public function test_get_tickets_index_returns_list(): void
+    {
+        Ticket::query()->create([
+            'title' => 'First',
+            'description' => 'Desc 1',
+            'status' => 'open',
+        ]);
+        Ticket::query()->create([
+            'title' => 'Second',
+            'description' => 'Desc 2',
+            'status' => 'open',
+        ]);
+
+        $response = $this->withToken($this->token)->getJson('/api/tickets');
+
+        $response->assertStatus(200)
+            ->assertJsonCount(2, 'data');
+        $titles = collect($response->json('data'))->pluck('title')->all();
+        $this->assertContains('First', $titles);
+        $this->assertContains('Second', $titles);
+    }
 }

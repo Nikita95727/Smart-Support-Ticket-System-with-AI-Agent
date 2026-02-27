@@ -7,14 +7,14 @@ Backend API where users submit support tickets, and an AI Agent automatically ca
 ### Option A: Docker
 
 ```bash
-docker-compose up -d
-docker-compose exec app composer install
-docker-compose exec app cp .env.example .env
-docker-compose exec app php artisan key:generate
-docker-compose exec app php artisan migrate
+docker compose up -d
+docker compose exec app composer install
+docker compose exec app cp .env.example .env
+docker compose exec app php artisan key:generate
+docker compose exec app php artisan migrate
 ```
 
-App: http://localhost:8080
+App: http://localhost:8081 (ports 8081, 5433, 6380 if 8080/5432/6379 are in use)
 
 ### Option B: Local
 
@@ -29,6 +29,21 @@ php artisan serve
 **Queue worker** (required for AI processing):
 ```bash
 php artisan queue:work
+```
+
+## Testing
+
+```bash
+# Run all tests (local or Docker)
+php artisan test
+
+# Run tests in Docker
+make test-docker
+# or: docker compose exec app php artisan test
+
+# Smoke test against running Docker API
+make smoke
+# or: ./scripts/docker-smoke-test.sh
 ```
 
 ## Migrations
@@ -46,6 +61,7 @@ Create token: `php artisan api:token 1 --name=postman` (user ID or email)
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | POST | /api/tickets | Create ticket. Body: `{ "title": "...", "description": "..." }` |
+| GET | /api/tickets | List all tickets |
 | GET | /api/tickets/{id} | Get ticket with AI analysis |
 
 ## Prompt Strategy
