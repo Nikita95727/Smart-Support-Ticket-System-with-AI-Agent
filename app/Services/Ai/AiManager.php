@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Ai;
+
+use App\Contracts\Ai\AiProviderAdapterInterface;
+use Illuminate\Support\Facades\Log;
+
+class AiManager
+{
+    private const REQUEST_LOG_MAX_LENGTH = 1000;
+
+    /**
+     * @param array<string, AiProviderAdapterInterface> $adapters
+     * @param array<int, string> $chain
+     */
+    public function __construct(
+        private readonly array $adapters,
+        private readonly array $chain,
+    ) {
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    public function complete(string $systemPrompt, string $userContent, array $context = []): string
+    {
+        $lastException = null;
+
+        foreach ($this->chain as $providerName) {
+            $adapter = $this->adapters[$providerName] ?? null;
+            if ($adapter === null) {
+                continue;
+            }
+
+            $logContext = array_merge($context, [
+                'provider' => $providerName,
+                'request' => [
+                    'system_prompt_length' => strlen($systemPrompt),
+                    'user_content' => $this->truncate($userContent, self::REQUEST_LOG_MAX_LENGTH),
+                ],
+            ]);
+
+            Log::info('AI request', $logContext);
+
+            try {
+                $response = $adapter->complete($systemPrompt, $userContent);
+
+                Log::info('AI response', array_merge($context, [
+                    'provider' => $providerName,
+                    'response' => $this->truncate($response, self::REQUEST_LOG_MAX_LENGTH),
+                ]));
+
+                return $response;
+            } catch (\Throwable $e) {
+                $lastException = $e;
+                Log::warning('AI provider failed', array_merge($context, [
+                    'provider' => $providerName,
+                    'message' => $e->getMessage(),
+                    'exception' => $e::class,
+                ]));
+            }
+        }
+
+        Log::error('AI all providers failed', array_merge($context, [
+            'message' => $lastException?->getMessage(),
+        ]));
+
+        throw $lastException ?? new \RuntimeException('No AI providers available');
+    }
+
+    private function truncate(string $value, int $maxLength): string
+    {
+        if (strlen($value) <= $maxLength) {
+            return $value;
+        }
+        return substr($value, 0, $maxLength) . '...[truncated]';
+    }
+}
