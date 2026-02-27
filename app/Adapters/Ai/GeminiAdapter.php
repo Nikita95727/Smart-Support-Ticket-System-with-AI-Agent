@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Adapters\Ai;
 
 use App\Contracts\Ai\AiProviderAdapterInterface;
+use App\Exceptions\Ai\AiProviderException;
+use App\Exceptions\Ai\AiRateLimitException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 
 class GeminiAdapter implements AiProviderAdapterInterface
@@ -20,26 +23,50 @@ class GeminiAdapter implements AiProviderAdapterInterface
     {
         $endpoint = rtrim($this->url, '/') . '/' . $this->model . ':generateContent?key=' . $this->apiKey;
 
-        $response = Http::timeout(60)
-            ->post($endpoint, [
-                'systemInstruction' => [
-                    'parts' => [['text' => $systemPrompt]],
-                ],
-                'contents' => [
-                    [
-                        'parts' => [
-                            ['text' => $userContent],
+        try {
+            $response = Http::timeout(60)
+                ->post($endpoint, [
+                    'systemInstruction' => [
+                        'parts' => [['text' => $systemPrompt]],
+                    ],
+                    'contents' => [
+                        [
+                            'parts' => [
+                                ['text' => $userContent],
+                            ],
                         ],
                     ],
-                ],
-                'generationConfig' => ['temperature' => 0.3],
-            ]);
+                    'generationConfig' => ['temperature' => 0.3],
+                ]);
 
-        $response->throw();
+            if ($response->status() === 429) {
+                $retryAfter = (int) $response->header('Retry-After') ?: null;
+                throw new AiRateLimitException('gemini', $retryAfter);
+            }
 
-        $parts = $response->json('candidates.0.content.parts');
-        $text = $parts[0]['text'] ?? '';
+            if ($response->status() === 401 || $response->status() === 403) {
+                throw new AiProviderException(
+                    'Authentication failed for Gemini: ' . $response->body(),
+                    'gemini',
+                    $response->status(),
+                );
+            }
 
-        return is_string($text) ? $text : '';
+            $response->throw();
+
+            $parts = $response->json('candidates.0.content.parts');
+            $text = $parts[0]['text'] ?? '';
+
+            return is_string($text) ? $text : '';
+        } catch (AiProviderException $e) {
+            throw $e;
+        } catch (RequestException $e) {
+            throw new AiProviderException(
+                'Gemini request failed: ' . $e->getMessage(),
+                'gemini',
+                $e->response?->status() ?? 0,
+                $e,
+            );
+        }
     }
 }
